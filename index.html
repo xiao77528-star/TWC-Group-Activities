@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Lucky Spin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { display: flex; justify-content: center; align-items: center; height: 100vh; background: #f0f0f0; font-family: Arial, sans-serif; }
+    .container { text-align: center; }
+    canvas { border: 8px solid #333; border-radius: 50%; background: #fff; }
+    button { margin-top: 20px; padding: 10px 20px; font-size: 16px; border: none; border-radius: 6px; background: #28a745; color: white; cursor: pointer; }
+    button:disabled { background: #aaa; cursor: not-allowed; }
+    .result { margin-top: 15px; font-size: 20px; font-weight: bold; color: green; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🎡 Lucky Wheel</h2>
+    <canvas id="wheel" width="400" height="400"></canvas>
+    <br>
+    <button id="spin">Spin Now</button>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const options = ["$500", "$1,000", "$3,000", "$5,000"];
+    const colors = ["#f8d568", "#f4978e", "#a8dadc", "#90be6d"];
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spin");
+    const resultEl = document.getElementById("result");
+
+    const size = options.length;
+    const arc = (2 * Math.PI) / size;
+
+    function drawWheel() {
+      for (let i = 0; i < size; i++) {
+        const angle = i * arc;
+        ctx.beginPath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.moveTo(200, 200);
+        ctx.arc(200, 200, 200, angle, angle + arc);
+        ctx.lineTo(200, 200);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(200, 200);
+        ctx.rotate(angle + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#000";
+        ctx.font = "20px Arial";
+        ctx.fillText(options[i], 180, 10);
+        ctx.restore();
+      }
+    }
+
+    let startAngle = 0;
+    drawWheel();
+
+    function spinWheel() {
+      spinBtn.disabled = true;
+      resultEl.textContent = "";
+
+      let spinAngle = Math.random() * 1000 + 2000; 
+      let duration = 5000; 
+      let start = null;
+
+      const targetIndex = 0; // always land on $500
+      const stopAngle = (1.5 * Math.PI) - (targetIndex * arc + arc / 2);
+
+      function animate(timestamp) {
+        if (!start) start = timestamp;
+        const progress = timestamp - start;
+        const angle = startAngle + (spinAngle * (1 - Math.pow(1 - progress / duration, 3)));
+        ctx.clearRect(0, 0, 400, 400);
+        ctx.save();
+        ctx.translate(200, 200);
+        ctx.rotate(angle);
+        ctx.translate(-200, -200);
+        drawWheel();
+        ctx.restore();
+
+        if (progress < duration) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, 400, 400);
+          ctx.save();
+          ctx.translate(200, 200);
+          ctx.rotate(stopAngle);
+          ctx.translate(-200, -200);
+          drawWheel();
+          ctx.restore();
+
+          resultEl.textContent = "🎉 Congratulations! You won $500!";
+          alert("🎉 Congratulations! You won $500!");
+          spinBtn.disabled = false;
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    spinBtn.addEventListener("click", spinWheel);
+  </script>
+</body>
+</html>
